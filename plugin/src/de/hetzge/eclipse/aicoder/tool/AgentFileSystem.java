@@ -48,7 +48,7 @@ public final class AgentFileSystem {
 		final String oldContent = EclipseUtils.readContentFromBufferOrFile(this.workspaceRoot, normalizedPath);
 		final String referenceContent = getReferenceContent(normalizedPath);
 		final String newContent = this.contentByPath.getOrDefault(normalizedPath, oldContent);
-		final String targetContent = PatchUtils.applyPatch(oldContent, PatchUtils.createPatch(referenceContent, newContent));
+		final String targetContent = PatchUtils.applyPatch(oldContent, PatchUtils.createPatch(referenceContent, newContent), true);
 		if (targetContent == null) {
 			return Optional.empty();
 		}

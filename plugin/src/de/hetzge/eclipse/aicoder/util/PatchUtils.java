@@ -74,11 +74,12 @@ public final class PatchUtils {
 	/**
 	 * Applies a unified diff patch to a string with tolerance for line number mismatches and surrounding code changes.
 	 *
-	 * @param original The original text
-	 * @param patch    The unified diff patch
+	 * @param original             The original text
+	 * @param patch                The unified diff patch
+	 * @param skipNotMatchingHunks If true, hunks that cannot be applied are skipped. If false, the whole patch is rejected.
 	 * @return The patched text, or null if patch cannot be applied
 	 */
-	public static String applyPatch(String original, String patch) {
+	public static String applyPatch(String original, String patch, boolean skipNotMatchingHunks) {
 		if (original == null || patch == null || patch.isEmpty()) {
 			return original;
 		}
@@ -98,6 +99,9 @@ public final class PatchUtils {
 			final int adjustedExpected = clamp(hunk.oldStart + offset, 0, currentLines.size());
 			final int matchAt = findBestMatch(currentLines, hunk, adjustedExpected);
 			if (matchAt < 0) {
+				if (skipNotMatchingHunks) {
+					continue;
+				}
 				return null;
 			}
 			final List<String> patched = applyHunkAt(currentLines, hunk, matchAt);
