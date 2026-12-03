@@ -115,7 +115,7 @@ public final class LlmResponse {
 		if (this.llmModelOption.provider() == LlmProvider.OLLAMA) {
 			return this.originalResponse.at("prompt_eval_count", 0).asInteger();
 		} else if (this.llmModelOption.provider() == LlmProvider.MISTRAL) {
-			return this.originalResponse.at("usage").at("prompt_tokens", 0).asInteger();
+			return this.originalResponse.at("usage", Json.object()).at("prompt_tokens", 0).asInteger();
 		} else if (this.llmModelOption.provider() == LlmProvider.OPENAI || this.llmModelOption.provider() == LlmProvider.OPENAI_2 || this.llmModelOption.provider() == LlmProvider.OPENAI_3) {
 			return this.isResponsesApi()
 					? this.originalResponse.at("usage").at("input_tokens", 0).asInteger()
