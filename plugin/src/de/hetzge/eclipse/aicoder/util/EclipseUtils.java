@@ -363,7 +363,9 @@ public final class EclipseUtils {
 			if (textFileBuffer != null) {
 				return textFileBuffer.getDocument().get();
 			}
-			return new String(file.getContents(true).readAllBytes(), file.getCharset());
+			try (InputStream in = file.getContents(true)) {
+				return new String(in.readAllBytes(), file.getCharset());
+			}
 		} catch (final CoreException exception) {
 			throw new IOException("Failed to read file: " + path, exception);
 		}
