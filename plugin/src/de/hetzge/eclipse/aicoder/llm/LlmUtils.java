@@ -242,7 +242,7 @@ public final class LlmUtils {
 
 	private static CompletableFuture<LlmResponse> executeOpenAi(String urlString, String openAiApiKey, LlmOption llmModelOption, LlmRequest llmRequest) {
 		final String modelKeyLower = llmModelOption.modelKey().toLowerCase();
-		if (urlString.startsWith("https://api.openai.com") && modelKeyLower.contains("-codex") || modelKeyLower.startsWith("gpt-")) {
+		if (urlString.startsWith("https://api.openai.com") && (modelKeyLower.contains("-codex") || modelKeyLower.startsWith("gpt-"))) {
 			return executeOpenAiResponseApi(urlString, openAiApiKey, llmModelOption, llmRequest);
 		}
 
