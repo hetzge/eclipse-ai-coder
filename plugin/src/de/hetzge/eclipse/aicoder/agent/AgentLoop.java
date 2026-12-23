@@ -73,6 +73,9 @@ public final class AgentLoop {
 				final LlmResponse response = LlmUtils.executeAgent(llmModelOption, new LlmRequest(messages, toolDefinitions)).join();
 				checkCancelled(monitor);
 				updateHistoryEntry(historyEntry, response, startTime);
+				if (!response.isSuccess()) {
+					throw new IllegalStateException("LLM request failed with HTTP status " + response.getHttpStatus() + ": " + response.getOriginalResponse());
+				}
 				final LlmMessage assistantMessage = new LlmMessage(LlmRole.ASSISTANT, response.getReasoning(), response.getContent(), response.getToolCallRequests());
 				messages.add(assistantMessage);
 				messageConsumer.accept(assistantMessage);
