@@ -662,8 +662,9 @@ public final class InlineCompletionController {
 				for (final SuggestionController nextSuggestionController : new ArrayList<>(this.suggestionControllers)) {
 					final Suggestion nextSuggestion = nextSuggestionController.suggestion;
 					if (nextSuggestionControllers.contains(nextSuggestionController)) {
-						nextSuggestion.applyTo(this.textViewer.getDocument());
-						this.textViewer.setSelectedRange(nextSuggestion.modelOffset() + nextSuggestion.content().length(), 0);
+						final Suggestion adjustedSuggestion = nextSuggestion.withOffset(offsetChars);
+						adjustedSuggestion.applyTo(this.textViewer.getDocument());
+						this.textViewer.setSelectedRange(adjustedSuggestion.modelOffset() + adjustedSuggestion.content().length(), 0);
 						if (nextSuggestion.historyEntryOptional().isPresent()) {
 							nextSuggestion.historyEntryOptional().get().update(sink -> {
 								sink.setStatus(HistoryStatus.ACCEPTED);
@@ -671,7 +672,7 @@ public final class InlineCompletionController {
 							});
 						}
 						offsetChars += nextSuggestion.getAdditionalCharCount();
-						this.suggestionControllers.remove(suggestionController);
+						this.suggestionControllers.remove(nextSuggestionController);
 					} else {
 						newSuggestionControllers.add(new SuggestionController(nextSuggestion.withOffset(offsetChars), nextSuggestionController.suggestionPopupDialog));
 					}
