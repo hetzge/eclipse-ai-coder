@@ -17,6 +17,7 @@ import mjson.Json;
 public final class AiCoderPreferences extends AbstractPreferenceInitializer {
 
 	public static final String CODESTRAL_API_KEY_KEY = "de.hetzge.eclipse.aicoder.codestral_api_key";
+	public static final String MISTRAL_API_KEY_KEY = "de.hetzge.eclipse.aicoder.mistral_api_key";
 	public static final String OLLAMA_BASE_URL_KEY = "de.hetzge.eclipse.aicoder.ollama_base_url";
 	public static final String OPENAI_BASE_URL_KEY = "de.hetzge.eclipse.aicoder.openai_base_url";
 	public static final String OPENAI_API_KEY_KEY = "de.hetzge.eclipse.aicoder.openai_api_key";
@@ -81,6 +82,7 @@ public final class AiCoderPreferences extends AbstractPreferenceInitializer {
 	public void initializeDefaultPreferences() {
 		final IPreferenceStore store = getStore();
 		store.setDefault(CODESTRAL_API_KEY_KEY, IPreferenceStore.STRING_DEFAULT_DEFAULT);
+		store.setDefault(MISTRAL_API_KEY_KEY, IPreferenceStore.STRING_DEFAULT_DEFAULT);
 		store.setDefault(OLLAMA_BASE_URL_KEY, "http://localhost:11434");
 		store.setDefault(OPENAI_BASE_URL_KEY, "https://api.openai.com");
 		store.setDefault(OPENAI_API_KEY_KEY, IPreferenceStore.STRING_DEFAULT_DEFAULT);
@@ -142,6 +144,10 @@ public final class AiCoderPreferences extends AbstractPreferenceInitializer {
 
 	public static String getCodestralApiKey() {
 		return getStore().getString(CODESTRAL_API_KEY_KEY);
+	}
+
+	public static String getMistralApiKey() {
+		return getStore().getString(MISTRAL_API_KEY_KEY);
 	}
 
 	public static String getOllamaBaseUrl() {

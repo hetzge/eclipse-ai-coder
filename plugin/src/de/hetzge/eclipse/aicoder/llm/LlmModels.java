@@ -109,16 +109,20 @@ public enum LlmModels {
 	}
 
 	private List<LlmOption> loadOpenAiApiModels(LlmProvider provider, String openAiBaseUrl, String openAiApiKey) {
+		return loadApiModels(provider, "openai", openAiBaseUrl, openAiApiKey);
+	}
+
+	private List<LlmOption> loadApiModels(LlmProvider provider, String providerName, String baseUrl, String apiKey) {
 		try {
-			final URL url = URI.create(Utils.joinUriParts(List.of(openAiBaseUrl, "/v1/models"))).toURL();
+			final URL url = URI.create(Utils.joinUriParts(List.of(baseUrl, "/v1/models"))).toURL();
 			final HttpURLConnection connection = (HttpURLConnection) url.openConnection();
 			connection.setRequestMethod("GET");
 			connection.setRequestProperty("Content-Type", "application/json");
 			connection.setRequestProperty("Accept", "application/json");
-			connection.setRequestProperty("Authorization", "Bearer " + openAiApiKey);
+			connection.setRequestProperty("Authorization", "Bearer " + apiKey);
 			final int responseCode = connection.getResponseCode();
 			if (responseCode != HttpURLConnection.HTTP_OK) {
-				AiCoderActivator.log().info(String.format("Received openai (%s) response code: %d -> skip openai models", openAiBaseUrl, responseCode));
+				AiCoderActivator.log().info(String.format("Received %s (%s) response code: %d -> skip %s models", providerName, baseUrl, responseCode, providerName));
 				return List.of();
 			}
 			final String responseBody = HttpUtils.readResponseBody(connection);
@@ -129,18 +133,23 @@ public enum LlmModels {
 				return new LlmOption(provider, modelName);
 			}).toList();
 		} catch (final Exception exception) {
-			AiCoderActivator.log().info(String.format("%s while querying openai models (%s): %s -> skip openai models", exception.getClass().getName(), openAiBaseUrl, exception.getMessage()));
+			AiCoderActivator.log().info(String.format("%s while querying %s models (%s): %s -> skip %s models", exception.getClass().getName(), providerName, baseUrl, exception.getMessage(), providerName));
 			return List.of();
 		}
 	}
 
 	private List<LlmOption> loadMistralModels() {
 		try {
+			final List<LlmOption> options = new ArrayList<>();
 			final String codestralApiKey = AiCoderPreferences.getCodestralApiKey();
-			if (codestralApiKey == null || codestralApiKey.isBlank()) {
-				return List.of();
+			if (StringUtils.isNotBlank(codestralApiKey)) {
+				options.add(new LlmOption(LlmProvider.MISTRAL, "codestral-latest"));
 			}
-			return List.of(new LlmOption(LlmProvider.MISTRAL, "codestral-latest"));
+			final String mistralApiKey = AiCoderPreferences.getMistralApiKey();
+			if (StringUtils.isNotBlank(mistralApiKey)) {
+				options.addAll(loadApiModels(LlmProvider.MISTRAL, "mistral", LlmUtils.MISTRAL_BASE_URL, mistralApiKey));
+			}
+			return options.stream().distinct().toList();
 		} catch (final Exception exception) {
 			AiCoderActivator.log().info(String.format("%s while querying mistral models: %s -> skip mistral models", exception.getClass().getName(), exception.getMessage()));
 			return List.of();
@@ -183,7 +192,7 @@ public enum LlmModels {
 			if (openRouterApiKey == null || openRouterApiKey.isBlank()) {
 				return List.of();
 			}
-			return loadOpenAiApiModels(LlmProvider.OPENROUTER, LlmUtils.OPENROUTER_BASE_URL, openRouterApiKey).stream()
+			return loadApiModels(LlmProvider.OPENROUTER, "openrouter", LlmUtils.OPENROUTER_BASE_URL, openRouterApiKey).stream()
 					.flatMap(model -> List.of(
 							new LlmOption(LlmProvider.OPENROUTER, model.modelKey()),
 							new LlmOption(LlmProvider.OPENROUTER, model.modelKey() + ":free"),

@@ -21,6 +21,13 @@ public class MistralPreferencePage extends FieldEditorPreferencePage implements 
 
 	@Override
 	protected void createFieldEditors() {
+		final StringFieldEditor mistralApiKeyFieldEditor = new StringFieldEditor(
+				AiCoderPreferences.MISTRAL_API_KEY_KEY,
+				"Mistral API key:",
+				getFieldEditorParent());
+		mistralApiKeyFieldEditor.getTextControl(getFieldEditorParent()).setEchoChar('*');
+		addField(mistralApiKeyFieldEditor);
+
 		final StringFieldEditor codestralApiKeyFieldEditor = new StringFieldEditor(
 				AiCoderPreferences.CODESTRAL_API_KEY_KEY,
 				"Codestral API key:",

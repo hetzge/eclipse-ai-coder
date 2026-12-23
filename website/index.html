@@ -111,7 +111,7 @@
         <h3>Features</h3>
         <ol class="feature-list">
             <li><strong>Local Model Support</strong>: Works with locally running models (e.g., <a href="https://ollama.com">Ollama</a>, <a href="https://lmstudio.ai">LM Studio</a>).</li>
-            <li><strong>Cloud LLM Support</strong>: Supports <strong>Codestral</strong> (by <a href="https://mistral.ai">Mistral AI</a>)—requires a user-provided API key.</li>
+            <li><strong>Cloud LLM Support</strong>: Supports <strong>Mistral AI</strong> (including <strong>Codestral</strong>)—requires a user-provided API key.</li>
             <li><strong>Completion Triggers</strong>:
                 <ul>
                     <li><strong>Automatic</strong> or <strong>manual</strong> via shortcut:
@@ -279,10 +279,11 @@
 
     <section id="llm-providers">
         <h2>4. LLM Providers</h2>
-        <h3>Codestral (Mistral AI)</h3>
+        <h3>Mistral AI</h3>
         <ul class="feature-list">
-            <li><strong>API Key</strong>: Free (currently). Get one <a href="https://console.mistral.ai/codestral">here</a>.</li>
-            <li><strong>Configuration</strong>: Set the API key in Eclipse preferences (screenshot: <code>images/settings.png</code>).</li>
+            <li><strong>API Key</strong>: Use a regular <a href="https://console.mistral.ai">Mistral API key</a> to access all Mistral models (e.g. <code>mistral-large-latest</code>, <code>devstral-latest</code>, <code>codestral-latest</code>). Free (currently).</li>
+            <li><strong>Codestral API Key</strong>: Optionally use a dedicated <a href="https://console.mistral.ai/codestral">Codestral API key</a> (free of charge) to access the <code>codestral-latest</code> model.</li>
+            <li><strong>Configuration</strong>: Set the API key(s) in Eclipse preferences (screenshot: <code>images/settings.png</code>).</li>
         </ul>
 
         <h3>Ollama</h3>

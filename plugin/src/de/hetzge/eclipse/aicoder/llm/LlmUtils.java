@@ -25,6 +25,7 @@ public final class LlmUtils {
 	public static final List<String> OPENAI_REASONING_SUFFIXES = List.of(":minimal", ":low", ":medium", ":high", ":xhigh");
 
 	public static final String OPENROUTER_BASE_URL = "https://openrouter.ai/api";
+	public static final String MISTRAL_BASE_URL = "https://api.mistral.ai";
 	private static final String CODESTRAL_BASE_URL = "https://codestral.mistral.ai";
 	private static final String INCEPTIONLABS_BASE_URL = "https://api.inceptionlabs.ai";
 
@@ -183,12 +184,14 @@ public final class LlmUtils {
 	private static CompletableFuture<LlmResponse> executeMistral(LlmOption llmModelOption, LlmRequest llmRequest) {
 		final boolean isFillInTheMiddle = llmRequest.suffix() != null;
 		final boolean isPseudoFim = isFillInTheMiddle && AiCoderPreferences.isEnablePseduoFim();
-		final String urlString = CODESTRAL_BASE_URL;
-		final String codestralApiKey = AiCoderPreferences.getCodestralApiKey();
+		final boolean useCodestralApi = isCodestralApiUsed(llmModelOption);
+		final String urlString = useCodestralApi ? CODESTRAL_BASE_URL : MISTRAL_BASE_URL;
+		final String apiKey = useCodestralApi ? AiCoderPreferences.getCodestralApiKey() : AiCoderPreferences.getMistralApiKey();
 		final boolean multilineEnabled = AiCoderPreferences.isMultilineEnabled();
 		final Json json = Json.object();
 		json.set("model", llmModelOption.modelKey());
-		json.set("temperature", 0);
+		// NOTE: mistral models that are controlled by 'reasoning_effort' do not allow to set the
+		// temperature (error code 3051), therefore no temperature is sent at all
 		if (isFillInTheMiddle) {
 			if (!isPseudoFim) {
 				json.set("prompt", llmRequest.prefix());
@@ -205,7 +208,9 @@ public final class LlmUtils {
 			}
 		} else {
 			json.set("tools", llmRequest.toolDefinitions().stream().map(toolDefinition -> Json.object().set("type", "function").set("function", toolDefinition.json())).toList());
-			json.set("messages", createMessages(llmRequest.messages()));
+			// NOTE: mistral does not support the openai 'reasoning_content' field, reasoning blocks can only be
+			// replayed with their signature (see ThinkChunk), therefore no reasoning is sent back
+			json.set("messages", createMessages(llmRequest.messages(), false));
 		}
 		final String path = isFillInTheMiddle && !isPseudoFim ? "/v1/fim/completions" : "/v1/chat/completions";
 		final URI uri = URI.create(Utils.joinUriParts(List.of(urlString, path)));
@@ -214,12 +219,25 @@ public final class LlmUtils {
 				.uri(uri)
 				.header("Content-Type", "application/json")
 				.header("Accept", "application/json")
-				.header("Authorization", "Bearer " + codestralApiKey)
+				.header("Authorization", "Bearer " + apiKey)
 				.timeout(AiCoderPreferences.getTimeout())
 				.POST(HttpRequest.BodyPublishers.ofString(json.toString()))
 				.build();
 		return HTTP_CLIENT.sendAsync(request, HttpResponse.BodyHandlers.ofString())
 				.thenApply(response -> handleLlmResponse(response, llmModelOption, beforeTimestamp));
+	}
+
+	/**
+	 * Codestral models can be used with the dedicated (free) codestral api key. All other models require the
+	 * regular mistral api key. If no codestral api key is configured the codestral models are requested with
+	 * the regular mistral api key.
+	 */
+	private static boolean isCodestralApiUsed(LlmOption llmModelOption) {
+		return isCodestralModel(llmModelOption.modelKey()) && StringUtils.isNotBlank(AiCoderPreferences.getCodestralApiKey());
+	}
+
+	private static boolean isCodestralModel(String modelKey) {
+		return StringUtils.containsIgnoreCase(modelKey, "codestral");
 	}
 
 	private static CompletableFuture<LlmResponse> executeOpenAi(String urlString, String openAiApiKey, LlmOption llmModelOption, LlmRequest llmRequest) {
@@ -425,6 +443,10 @@ public final class LlmUtils {
 	}
 
 	private static Json createMessages(List<LlmMessage> messages) {
+		return createMessages(messages, true);
+	}
+
+	private static Json createMessages(List<LlmMessage> messages, boolean includeReasoning) {
 		final Json array = Json.array();
 		for (final LlmMessage message : messages) {
 			final Json messageJson = Json.object()
@@ -443,7 +465,7 @@ public final class LlmUtils {
 										.set("arguments", toolCallRequest.arguments().toString())))
 						.toArray()));
 			}
-			if (StringUtils.isNotBlank(message.reasoning())) {
+			if (includeReasoning && StringUtils.isNotBlank(message.reasoning())) {
 				messageJson.set("reasoning_content", message.reasoning());
 			}
 			array.add(messageJson);

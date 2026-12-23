@@ -2,6 +2,7 @@ package de.hetzge.eclipse.aicoder.llm;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import mjson.Json;
 
@@ -203,7 +204,28 @@ public final class LlmResponse {
 		if (messageJson.has("reasoning_content") && messageJson.at("reasoning_content").isString()) {
 			return messageJson.at("reasoning_content").asString();
 		}
-		return "";
+		return getReasoningFromContentChunks(messageJson.at("content"));
+	}
+
+	private String getReasoningFromContentChunks(Json content) {
+		if (content == null || !content.isArray()) {
+			return "";
+		}
+		return content.asJsonList().stream()
+				.filter(chunk -> chunk != null && chunk.isObject() && "thinking".equals(chunk.at("type", "").asString()))
+				.map(this::getThinkingChunkText)
+				.filter(text -> !text.isEmpty())
+				.collect(Collectors.joining("\n"));
+	}
+
+	private String getThinkingChunkText(Json thinkChunk) {
+		if (!thinkChunk.has("thinking") || !thinkChunk.at("thinking").isArray()) {
+			return "";
+		}
+		return thinkChunk.at("thinking").asJsonList().stream()
+				.filter(chunk -> chunk != null && chunk.isObject() && chunk.has("text") && chunk.at("text").isString())
+				.map(chunk -> chunk.at("text").asString())
+				.collect(Collectors.joining());
 	}
 
 	private String getOpenAiReasoning() {
@@ -226,10 +248,22 @@ public final class LlmResponse {
 	}
 
 	private String getContentFromMessage(Json messageJson) {
-		if (messageJson == null || !messageJson.isObject() || !messageJson.at("content").isString()) {
+		if (messageJson == null || !messageJson.isObject() || !messageJson.has("content")) {
 			return "";
 		}
-		return messageJson.at("content").asString();
+		final Json content = messageJson.at("content");
+		if (content.isString()) {
+			return content.asString();
+		}
+		if (content.isArray()) {
+			// content may be a list of chunks (e.g. mistral returns text and thinking chunks)
+			return content.asJsonList().stream()
+					.filter(chunk -> chunk != null && chunk.isObject() && "text".equals(chunk.at("type", "text").asString()))
+					.filter(chunk -> chunk.has("text") && chunk.at("text").isString())
+					.map(chunk -> chunk.at("text").asString())
+					.collect(Collectors.joining());
+		}
+		return "";
 	}
 
 	private String getOpenAiContent() {
