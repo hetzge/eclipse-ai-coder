@@ -56,6 +56,10 @@ public final class LlmResponse {
 
 	public String getReasoning() {
 		if (this.llmModelOption.provider() == LlmProvider.OLLAMA) {
+			if (this.isOllamaChatResponse()) {
+				final Json message = this.getMessage();
+				return message.has("thinking") && message.at("thinking").isString() ? message.at("thinking").asString() : "";
+			}
 			return this.originalResponse.has("thinking") && this.originalResponse.at("thinking").isString()
 					? this.originalResponse.at("thinking").asString()
 					: "";
@@ -74,7 +78,9 @@ public final class LlmResponse {
 
 	public String getContent() {
 		if (this.llmModelOption.provider() == LlmProvider.OLLAMA) {
-			return this.originalResponse.at("response").asString();
+			return this.isOllamaChatResponse()
+					? this.getContentFromMessage(this.getMessage())
+					: this.originalResponse.at("response").asString();
 		} else if (this.llmModelOption.provider() == LlmProvider.MISTRAL) {
 			return this.getContentFromMessage(this.getMessage());
 		} else if (this.llmModelOption.provider() == LlmProvider.OPENAI || this.llmModelOption.provider() == LlmProvider.OPENAI_2 || this.llmModelOption.provider() == LlmProvider.OPENAI_3) {
@@ -96,9 +102,11 @@ public final class LlmResponse {
 
 	public List<LlmToolCallRequest> getToolCallRequests() {
 		if (this.llmModelOption.provider() == LlmProvider.OLLAMA) {
-			return this.originalResponse.has("tool_calls") && this.originalResponse.at("tool_calls").isArray()
-					? this.originalResponse.at("tool_calls").asJsonList().stream().map(toolCallJson -> this.parseToolCall(toolCallJson)).toList()
-					: List.of();
+			return this.isOllamaChatResponse()
+					? this.getToolCallsFromMessage(this.getMessage())
+					: this.originalResponse.has("tool_calls") && this.originalResponse.at("tool_calls").isArray()
+							? this.originalResponse.at("tool_calls").asJsonList().stream().map(toolCallJson -> this.parseToolCall(toolCallJson)).toList()
+							: List.of();
 		} else if (this.llmModelOption.provider() == LlmProvider.MISTRAL) {
 			return this.getToolCallsFromMessage(this.getMessage());
 		} else if (this.llmModelOption.provider() == LlmProvider.OPENAI || this.llmModelOption.provider() == LlmProvider.OPENAI_2 || this.llmModelOption.provider() == LlmProvider.OPENAI_3) {
@@ -188,7 +196,14 @@ public final class LlmResponse {
 		return this.originalResponse.has("output") && this.originalResponse.at("output").isArray();
 	}
 
+	private boolean isOllamaChatResponse() {
+		return this.originalResponse.has("message") && this.originalResponse.at("message").isObject();
+	}
+
 	private Json getMessage() {
+		if (this.llmModelOption.provider() == LlmProvider.OLLAMA && this.isOllamaChatResponse()) {
+			return this.originalResponse.at("message");
+		}
 		return this.originalResponse.has("choices")
 				? this.originalResponse.at("choices").at(0).at("message")
 				: null;
@@ -330,10 +345,16 @@ public final class LlmResponse {
 	}
 
 	private LlmToolCallRequest parseToolCall(Json toolCallJson) {
+		final Json function = toolCallJson.at("function");
+		final Json arguments = function.at("arguments");
+		final String functionName = function.at("name").asString();
+		final String id = this.llmModelOption.provider() == LlmProvider.OLLAMA
+				? functionName
+				: toolCallJson.at("id", functionName).asString();
 		return new LlmToolCallRequest(
-				toolCallJson.at("id").asString(),
-				toolCallJson.at("type").asString(),
-				toolCallJson.at("function").at("name").asString(),
-				Json.read(toolCallJson.at("function").at("arguments").asString()));
+				id,
+				toolCallJson.at("type", "function").asString(),
+				functionName,
+				arguments.isString() ? Json.read(arguments.asString()) : arguments);
 	}
 }
