@@ -63,8 +63,7 @@ public record InlineCompletion(
 		if (this.firstLineSuffix().isEmpty()) {
 			return false;
 		}
-		return content.startsWith(this.firstLineSuffix())
-				|| this.lines.size() > 1 && (content.startsWith("\n") || content.startsWith("\r"));
+		return content.startsWith(this.firstLineSuffix());
 	}
 
 	public static InlineCompletion create(HistoryEntry historyEntry, IDocument document, int modelOffset, String content, int lineHeight, int defaultLineSpacing) throws BadLocationException {
