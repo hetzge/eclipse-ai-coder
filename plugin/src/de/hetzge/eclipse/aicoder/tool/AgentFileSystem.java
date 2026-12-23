@@ -168,17 +168,26 @@ public final class AgentFileSystem {
 	public void persist(Path folder) throws IOException {
 		AiCoderActivator.log().info("Persisting file system to " + folder);
 		Files.createDirectories(folder);
+		final Path normalizedFolder = folder.toAbsolutePath().normalize();
 		for (final Path path : Files.walk(folder).filter(Files::isRegularFile).toList()) {
 			Files.delete(path);
 		}
 		for (final Map.Entry<IPath, String> entry : this.contentByPath.entrySet()) {
-			final Path originalFilePath = folder.resolve(entry.getKey().toString()).resolveSibling(entry.getKey().toPath().getFileName() + ".original");
-			final Path changedFilePath = folder.resolve(entry.getKey().toString());
+			final Path changedFilePath = resolveStoragePath(normalizedFolder, entry.getKey());
+			final Path originalFilePath = changedFilePath.resolveSibling(changedFilePath.getFileName() + ".original");
 			Files.createDirectories(originalFilePath.getParent());
 			Files.writeString(originalFilePath, this.referenceContentByPath.getOrDefault(entry.getKey(), ""));
 			Files.createDirectories(changedFilePath.getParent());
 			Files.writeString(changedFilePath, entry.getValue());
 		}
+	}
+
+	private static Path resolveStoragePath(Path folder, IPath path) throws IOException {
+		final Path resolvedPath = folder.resolve(path.toPath()).normalize();
+		if (resolvedPath.equals(folder) || !resolvedPath.startsWith(folder)) {
+			throw new IOException("File path escapes storage folder: " + path);
+		}
+		return resolvedPath;
 	}
 
 	public void load(Path folder) throws IOException {

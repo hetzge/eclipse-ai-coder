@@ -33,6 +33,11 @@ public final class ToolUtils {
 			return Optional.of(projectPrefix);
 		}
 		final IPath requestedPath = IPath.fromOSString(cleanedPathArgument).makeRelative();
+		for (final String segment : requestedPath.segments()) {
+			if (segment.equals("..")) {
+				return Optional.empty();
+			}
+		}
 		if (projectPrefix.isPrefixOf(requestedPath)) {
 			return Optional.of(requestedPath);
 		}
