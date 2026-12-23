@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -35,12 +36,14 @@ public final class AgentFileSystem {
 	private final IWorkspaceRoot workspaceRoot;
 	private final Map<IPath, String> referenceContentByPath;
 	private final Map<IPath, String> contentByPath;
+	private final Set<IPath> deletedPaths;
 
 	public AgentFileSystem(List<IProject> projects, IWorkspaceRoot workspaceRoot) {
 		this.projects = projects;
 		this.workspaceRoot = workspaceRoot;
 		this.referenceContentByPath = new HashMap<>();
 		this.contentByPath = new HashMap<>();
+		this.deletedPaths = new HashSet<>();
 	}
 
 	public Optional<List<Suggestion>> toSuggestions(IPath path) throws IOException {
@@ -66,7 +69,7 @@ public final class AgentFileSystem {
 			final String oldContent = this.referenceContentByPath.getOrDefault(entry.getKey(), "");
 			final String newContent = entry.getValue();
 			final DiffUtils.Diff diff = DiffUtils.diff(oldContent, newContent);
-			if (entry.getValue().isBlank()) {
+			if (isDeleted(entry.getKey())) {
 				changes.add(new AgentChange(entry.getKey(), AgentChangeType.DELETED, 0, diff.removed()));
 			} else if (this.referenceContentByPath.containsKey(entry.getKey())) {
 				changes.add(new AgentChange(entry.getKey(), AgentChangeType.MODIFIED, diff.added(), diff.removed()));
@@ -80,8 +83,19 @@ public final class AgentFileSystem {
 	// only files are moveable
 	public void moveFile(IPath source, IPath destination) throws IOException {
 		final String content = readFile(source);
-		putFile(source, "");
+		deleteFile(source);
 		putFile(destination, content);
+	}
+
+	public void deleteFile(IPath path) throws IOException {
+		final IPath normalizedPath = normalizePath(path);
+		if (!this.referenceContentByPath.containsKey(normalizedPath) && !this.workspaceRoot.exists(normalizedPath)) {
+			this.contentByPath.remove(normalizedPath);
+			this.deletedPaths.remove(normalizedPath);
+			return;
+		}
+		putFile(normalizedPath, "");
+		this.deletedPaths.add(normalizedPath);
 	}
 
 	public void putFile(IPath path, String content) throws IOException {
@@ -93,6 +107,15 @@ public final class AgentFileSystem {
 			// else: the file does not exist yet, keep the reference absent so it is tracked as created.
 		}
 		this.contentByPath.put(normalizedPath, content);
+		this.deletedPaths.remove(normalizedPath);
+	}
+
+	public boolean isDeleted(IPath path) {
+		return this.deletedPaths.contains(normalizePath(path));
+	}
+
+	public void markDeleted(IPath path) {
+		this.deletedPaths.add(normalizePath(path));
 	}
 
 	public String readFile(IPath path) throws IOException {
@@ -194,6 +217,7 @@ public final class AgentFileSystem {
 		AiCoderActivator.log().info("Loading file system from " + folder);
 		this.contentByPath.clear();
 		this.referenceContentByPath.clear();
+		this.deletedPaths.clear();
 		for (final Path path : Files.walk(folder).filter(Files::isRegularFile).toList()) {
 			if (path.getFileName().toString().endsWith(".original")) {
 				final IPath relativePath = IPath.fromPath(folder.relativize(path)).removeFileExtension();

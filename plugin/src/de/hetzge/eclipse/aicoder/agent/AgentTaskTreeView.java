@@ -408,6 +408,11 @@ public final class AgentTaskTreeView extends ViewPart {
 		final List<IProject> projects = task.getRequest().projects();
 		final AgentFileSystem fileSystem = new AgentFileSystem(projects, projects.get(0).getWorkspace().getRoot());
 		fileSystem.load(AgentStorage.getFileSystemPath(task.getId()).toPath());
+		for (final AgentChange change : task.getChanges()) {
+			if (change.type() == AgentChangeType.DELETED) {
+				fileSystem.markDeleted(change.path());
+			}
+		}
 		return fileSystem;
 	}
 
@@ -415,7 +420,7 @@ public final class AgentTaskTreeView extends ViewPart {
 		for (final AgentTask task : tasks) {
 			try {
 				final AgentFileSystem fileSystem = loadFileSystem(task);
-				applyFileSystemChanges(fileSystem, new ArrayList<>(fileSystem.getChangedPaths()), reset);
+				applyFileSystemChanges(fileSystem, task, new ArrayList<>(fileSystem.getChangedPaths()), reset);
 			} catch (final Exception exception) {
 				logAndShowError("Failed to " + (reset ? "reset" : "apply") + " changes", exception);
 			}
@@ -430,25 +435,28 @@ public final class AgentTaskTreeView extends ViewPart {
 		for (final Map.Entry<AgentTask, List<IPath>> entry : pathsByTask.entrySet()) {
 			try {
 				final AgentFileSystem fileSystem = loadFileSystem(entry.getKey());
-				applyFileSystemChanges(fileSystem, entry.getValue(), reset);
+				applyFileSystemChanges(fileSystem, entry.getKey(), entry.getValue(), reset);
 			} catch (final Exception exception) {
 				logAndShowError("Failed to " + (reset ? "reset" : "apply") + " changes", exception);
 			}
 		}
 	}
 
-	private void applyFileSystemChanges(AgentFileSystem fileSystem, List<IPath> paths, boolean reset) throws CoreException {
+	private void applyFileSystemChanges(AgentFileSystem fileSystem, AgentTask task, List<IPath> paths, boolean reset) throws CoreException {
 		ResourcesPlugin.getWorkspace().run(monitor -> {
 			for (final IPath path : paths) {
+				final boolean existedAtReference = task.getChanges().stream()
+						.anyMatch(change -> change.path().equals(path) && change.type() != AgentChangeType.CREATED);
+				final boolean deleted = (!reset && fileSystem.isDeleted(path)) || (reset && !existedAtReference);
 				final String content = reset ? fileSystem.getReferenceContent(path) : fileSystem.getChangedContent(path);
-				writeFileContent(path, content);
+				writeFileContent(path, content, deleted);
 			}
 		}, null);
 	}
 
-	private void writeFileContent(IPath path, String content) throws CoreException {
+	private void writeFileContent(IPath path, String content, boolean deleted) throws CoreException {
 		final IFile file = ResourcesPlugin.getWorkspace().getRoot().getFile(path);
-		if (content.isBlank()) {
+		if (deleted) {
 			if (file.exists()) {
 				file.delete(true, false, null);
 			}
@@ -476,9 +484,7 @@ public final class AgentTaskTreeView extends ViewPart {
 	private void openChange(AgentChange agentChange) {
 		try {
 			final AgentTask task = findTask(agentChange).orElseThrow(() -> new IllegalStateException("No task found for change: " + agentChange.path().toPortableString()));
-			final List<IProject> projects = task.getRequest().projects();
-			final AgentFileSystem fileSystem = new AgentFileSystem(projects, projects.get(0).getWorkspace().getRoot());
-			fileSystem.load(AgentStorage.getFileSystemPath(task.getId()).toPath());
+			final AgentFileSystem fileSystem = loadFileSystem(task);
 			final Optional<List<Suggestion>> suggestionsOptional = fileSystem.toSuggestions(agentChange.path());
 			if (suggestionsOptional.isEmpty()) {
 				MessageDialog.openInformation(null, "Change not compatible", "The change is not compatible with the current file content.");

@@ -71,13 +71,13 @@ public final class CreateOrDeleteFileTool extends Tool {
 			if (resource != null && resource.exists() && resource instanceof IContainer) {
 				return "Error: path is a folder, not a file: " + pathArg;
 			}
-			final boolean existsInWorkspace = resource != null && resource.exists();
-			final boolean existsInSession = this.fileSystem.contains(path) && !this.fileSystem.readFile(path).isEmpty();
+			final boolean existsInWorkspace = resource != null && resource.exists() && !this.fileSystem.isDeleted(path);
+			final boolean existsInSession = this.fileSystem.contains(path) && !this.fileSystem.isDeleted(path);
 			if (delete) {
 				if (!existsInWorkspace && !existsInSession) {
 					return "Error: file does not exist: " + pathArg;
 				}
-				this.fileSystem.putFile(path, "");
+				this.fileSystem.deleteFile(path);
 				return "Successfully deleted file " + pathArg;
 			}
 			final String content = arguments.at("content", "").asString();
