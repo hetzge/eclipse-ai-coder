@@ -35,27 +35,51 @@ public record InlineCompletion(
 	}
 
 	public int applyLineTo(IDocument document) throws BadLocationException {
+		if (this.lines.isEmpty()) {
+			return this.modelRegion().getOffset();
+		}
 		final String firstLine = this.lines.get(0);
 		final String content = (firstLine.isBlank() && this.lines.size() > 1
 				? firstLine + "\n" + this.lines.get(1)
 				: firstLine);
+		return apply(document, content);
+	}
+
+	public int applyTo(final IDocument document) throws BadLocationException {
+		return apply(document, this.content());
+	}
+
+	private int apply(IDocument document, String content) throws BadLocationException {
 		final int replaceOffset = this.modelRegion().getOffset();
-		final int replaceLength = this.firstLineSuffix.length();
+		if (content.isEmpty()) {
+			return replaceOffset;
+		}
+		final int replaceLength = replacesFirstLineSuffix(content) ? this.firstLineSuffix().length() : 0;
 		document.replace(replaceOffset, replaceLength, content);
 		return replaceOffset + content.length();
 	}
 
-	public int applyTo(final IDocument document) throws BadLocationException {
-		final int replaceOffset = this.modelRegion().getOffset();
-		final int replaceLength = this.modelRegion().getLength();
-		document.replace(replaceOffset, replaceLength, this.content());
-		return replaceOffset + this.content().length();
+	private boolean replacesFirstLineSuffix(String content) {
+		if (this.firstLineSuffix().isEmpty()) {
+			return false;
+		}
+		return content.startsWith(this.firstLineSuffix())
+				|| this.lines.size() > 1 && (content.startsWith("\n") || content.startsWith("\r"));
 	}
 
 	public static InlineCompletion create(HistoryEntry historyEntry, IDocument document, int modelOffset, String content, int lineHeight, int defaultLineSpacing) throws BadLocationException {
 		final boolean isMultiline = content.lines().count() > 1;
-		// TODO validate if this is working
-		if (isMultiline) {
+		final int line = document.getLineOfOffset(modelOffset);
+		final int nextLine = line + 1;
+		final int lineSuffixLength;
+		if (nextLine < document.getNumberOfLines()) {
+			lineSuffixLength = document.getLineOffset(nextLine) - modelOffset - document.getLineDelimiter(line).length();
+		} else {
+			lineSuffixLength = document.getLength() - modelOffset;
+		}
+		final String firstLineSuffix = document.get(modelOffset, lineSuffixLength);
+		final boolean replacesFirstLineSuffix = !firstLineSuffix.isEmpty() && content.startsWith(firstLineSuffix);
+		if (isMultiline && !replacesFirstLineSuffix) {
 			final String suffix = document.get(modelOffset, document.getLength() - modelOffset);
 			final long lineCount = content.lines().count();
 			final List<String> contentLines = content.lines().limit(lineCount).toList();
@@ -72,15 +96,6 @@ public record InlineCompletion(
 				}
 			}
 		}
-		final int line = document.getLineOfOffset(modelOffset);
-		final int nextLine = line + 1;
-		final int lineSuffixLength;
-		if (nextLine < document.getNumberOfLines()) {
-			lineSuffixLength = document.getLineOffset(nextLine) - modelOffset - document.getLineDelimiter(line).length();
-		} else {
-			lineSuffixLength = document.getLength() - modelOffset;
-		}
-		final String firstLineSuffix = document.get(modelOffset, lineSuffixLength);
 		final String firstLineSuffixCharacter = !firstLineSuffix.isBlank() ? firstLineSuffix.substring(0, 1) : null;
 		final String firstLineContent = content.lines().findFirst().orElse("");
 		final boolean contentContainsLineSuffix = content.startsWith(firstLineSuffix);
