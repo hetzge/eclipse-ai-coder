@@ -118,12 +118,12 @@ public final class LlmResponse {
 			return this.originalResponse.at("usage", Json.object()).at("prompt_tokens", 0).asInteger();
 		} else if (this.llmModelOption.provider() == LlmProvider.OPENAI || this.llmModelOption.provider() == LlmProvider.OPENAI_2 || this.llmModelOption.provider() == LlmProvider.OPENAI_3) {
 			return this.isResponsesApi()
-					? this.originalResponse.at("usage").at("input_tokens", 0).asInteger()
-					: this.originalResponse.at("usage").at("prompt_tokens", 0).asInteger();
+					? this.originalResponse.at("usage", Json.object()).at("input_tokens", 0).asInteger()
+					: this.originalResponse.at("usage", Json.object()).at("prompt_tokens", 0).asInteger();
 		} else if (this.llmModelOption.provider() == LlmProvider.OPENROUTER) {
-			return this.originalResponse.at("usage").at("prompt_tokens", 0).asInteger();
+			return this.originalResponse.at("usage", Json.object()).at("prompt_tokens", 0).asInteger();
 		} else if (this.llmModelOption.provider() == LlmProvider.INCEPTIONLABS) {
-			return this.originalResponse.at("usage").at("prompt_tokens", 0).asInteger();
+			return this.originalResponse.at("usage", Json.object()).at("prompt_tokens", 0).asInteger();
 		} else {
 			throw new IllegalStateException("Unknown provider: " + this.llmModelOption.provider());
 		}
@@ -133,15 +133,15 @@ public final class LlmResponse {
 		if (this.llmModelOption.provider() == LlmProvider.OLLAMA) {
 			return this.originalResponse.at("eval_count", 0).asInteger();
 		} else if (this.llmModelOption.provider() == LlmProvider.MISTRAL) {
-			return this.originalResponse.at("usage").at("completion_tokens").asInteger();
+			return this.originalResponse.at("usage", Json.object()).at("completion_tokens", 0).asInteger();
 		} else if (this.llmModelOption.provider() == LlmProvider.OPENAI || this.llmModelOption.provider() == LlmProvider.OPENAI_2 || this.llmModelOption.provider() == LlmProvider.OPENAI_3) {
 			return this.isResponsesApi()
-					? this.originalResponse.at("usage").at("output_tokens", 0).asInteger()
-					: this.originalResponse.at("usage").at("completion_tokens", 0).asInteger();
+					? this.originalResponse.at("usage", Json.object()).at("output_tokens", 0).asInteger()
+					: this.originalResponse.at("usage", Json.object()).at("completion_tokens", 0).asInteger();
 		} else if (this.llmModelOption.provider() == LlmProvider.OPENROUTER) {
-			return this.originalResponse.at("usage").at("completion_tokens", 0).asInteger();
+			return this.originalResponse.at("usage", Json.object()).at("completion_tokens", 0).asInteger();
 		} else if (this.llmModelOption.provider() == LlmProvider.INCEPTIONLABS) {
-			return this.originalResponse.at("usage").at("completion_tokens").asInteger();
+			return this.originalResponse.at("usage", Json.object()).at("completion_tokens", 0).asInteger();
 		} else {
 			throw new IllegalStateException("Unknown provider: " + this.llmModelOption.provider());
 		}
@@ -153,9 +153,9 @@ public final class LlmResponse {
 		} else if (this.llmModelOption.provider() == LlmProvider.MISTRAL) {
 			return 0;
 		} else if (this.llmModelOption.provider() == LlmProvider.OPENAI || this.llmModelOption.provider() == LlmProvider.OPENAI_2 || this.llmModelOption.provider() == LlmProvider.OPENAI_3) {
-			return this.originalResponse.at("usage").at("reasoning_tokens", 0).asInteger();
+			return this.originalResponse.at("usage", Json.object()).at("reasoning_tokens", 0).asInteger();
 		} else if (this.llmModelOption.provider() == LlmProvider.OPENROUTER) {
-			return this.originalResponse.at("usage").at("reasoning_tokens", 0).asInteger();
+			return this.originalResponse.at("usage", Json.object()).at("reasoning_tokens", 0).asInteger();
 		} else if (this.llmModelOption.provider() == LlmProvider.INCEPTIONLABS) {
 			return 0;
 		} else {
@@ -169,9 +169,9 @@ public final class LlmResponse {
 		} else if (this.llmModelOption.provider() == LlmProvider.MISTRAL) {
 			return 0;
 		} else if (this.llmModelOption.provider() == LlmProvider.OPENAI || this.llmModelOption.provider() == LlmProvider.OPENAI_2 || this.llmModelOption.provider() == LlmProvider.OPENAI_3) {
-			return this.originalResponse.at("usage").at("cached_tokens", 0).asInteger();
+			return this.originalResponse.at("usage", Json.object()).at("cached_tokens", 0).asInteger();
 		} else if (this.llmModelOption.provider() == LlmProvider.OPENROUTER) {
-			return this.originalResponse.at("usage").at("cached_tokens", 0).asInteger();
+			return this.originalResponse.at("usage", Json.object()).at("cached_tokens", 0).asInteger();
 		} else if (this.llmModelOption.provider() == LlmProvider.INCEPTIONLABS) {
 			return 0;
 		} else {
