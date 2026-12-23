@@ -385,7 +385,7 @@ public final class InlineCompletionController {
 		final String prefix = document.get(0, firstLine);
 		final String editable = document.get(firstLine, lastLine - firstLine);
 		final String suffix = document.get(lastLine, document.getLength() - lastLine);
-		final int cursorOffset = modelOffset - document.getLineOffset(firstLine);
+		final int cursorOffset = modelOffset - firstLine;
 		final List<String> diffs = EditHistoryDiffUtils.getDiffs(Duration.ofMinutes(10));
 		final NextEditRequest request = new NextEditRequest(currentPath, prefix, editable, suffix, cursorOffset, List.of(), diffs);
 
