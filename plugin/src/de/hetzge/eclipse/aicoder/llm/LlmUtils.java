@@ -149,7 +149,7 @@ public final class LlmUtils {
 			}
 			json.at("options").set("num_predict", AiCoderPreferences.getMaxTokens());
 		} else {
-			json.set("tools", llmRequest.toolDefinitions().stream().map(toolDefinition -> Json.object().set("type", "function").set("function", toolDefinition.json())).toList());
+			json.set("tools", createTools(llmRequest.toolDefinitions(), true));
 			json.set("messages", llmRequest.messages().stream().map(message -> {
 				final Json messageJson = Json.object()
 						.set("role", message.role().name().toLowerCase())
@@ -207,7 +207,7 @@ public final class LlmUtils {
 				json.set("messages", createMessages(pseudoFimSystemPrompt, pseudoFimUserPrompt));
 			}
 		} else {
-			json.set("tools", llmRequest.toolDefinitions().stream().map(toolDefinition -> Json.object().set("type", "function").set("function", toolDefinition.json())).toList());
+			json.set("tools", createTools(llmRequest.toolDefinitions(), false));
 			// NOTE: mistral does not support the openai 'reasoning_content' field, reasoning blocks can only be
 			// replayed with their signature (see ThinkChunk), therefore no reasoning is sent back
 			json.set("messages", createMessages(llmRequest.messages(), false));
@@ -273,7 +273,7 @@ public final class LlmUtils {
 				json.set("messages", createMessages(pseudoFimSystemPrompt, fimTemplatePrompt));
 			}
 		} else {
-			json.set("tools", llmRequest.toolDefinitions().stream().map(toolDefinition -> Json.object().set("type", "function").set("function", toolDefinition.json())).toList());
+			json.set("tools", createTools(llmRequest.toolDefinitions(), true));
 			json.set("messages", createMessages(llmRequest.messages()));
 		}
 		final String path = isFillInTheMiddle && !isPseudoFim ? "/v1/completions" : "/v1/chat/completions";
@@ -424,6 +424,26 @@ public final class LlmUtils {
 		final String systemPrompt = AiCoderPreferences.getPseudoFimSystemPrompt();
 		final boolean isMultilineEnabled = AiCoderPreferences.isMultilineEnabled();
 		return systemPrompt + (isMultilineEnabled ? "" : "\n- Only generate a single line of code. The user expects only the completion of the current line.");
+	}
+
+	/**
+	 * Builds the tools array for the openai compatible chat completions request format. The tool definitions
+	 * contain an additional 'type' field (used by the openai responses api) which is not allowed inside the
+	 * function object by all providers (e.g. the mistral api rejects it), therefore it can be omitted.
+	 */
+	private static List<Json> createTools(List<LlmToolDefinition> toolDefinitions, boolean includeFunctionType) {
+		return toolDefinitions.stream().map(toolDefinition -> {
+			final Json definition = toolDefinition.json();
+			final Json function = includeFunctionType
+					? definition
+					: Json.object()
+							.set("name", definition.at("name"))
+							.set("description", definition.at("description"))
+							.set("parameters", definition.at("parameters"));
+			return Json.object()
+					.set("type", "function")
+					.set("function", function);
+		}).toList();
 	}
 
 	private static Json createStop(final boolean multilineEnabled) {
