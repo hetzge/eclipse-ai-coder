@@ -3,6 +3,7 @@ package de.hetzge.eclipse.aicoder.context;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.Status;
@@ -66,7 +67,11 @@ public final class CodeViewportMemoryContextEntry extends ContextEntry {
 	public static CodeViewportMemoryContextEntry create(IDocument document, int modelOffset, TaskConfig config) throws CoreException {
 		try {
 			final long before = System.currentTimeMillis();
-			final String pathString = EditorView.getPathString(document);
+			final Optional<String> pathStringOptional = EditorView.getPathString(document);
+			if (pathStringOptional.isEmpty()) {
+				throw new CoreException(Status.error("No file buffer location available for document"));
+			}
+			final String pathString = pathStringOptional.get();
 			final int firstLine = FillInMiddleContextEntry.calculateFirstLine(document, modelOffset, config);
 			final int lastLine = FillInMiddleContextEntry.calculateLastLine(document, modelOffset, config);
 			final int maxLines = config.getContextConfig(pathString)
