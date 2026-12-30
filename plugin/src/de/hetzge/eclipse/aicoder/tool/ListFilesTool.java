@@ -2,6 +2,7 @@ package de.hetzge.eclipse.aicoder.tool;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -136,7 +137,7 @@ public final class ListFilesTool extends Tool {
 				.filter(p -> containerPath.isPrefixOf(p) && !workspaceResources.stream()
 						.anyMatch(r -> r.getFullPath().equals(p)))
 				.filter(p -> filePattern.matcher(p.lastSegment()).find())
-				.sorted()
+				.sorted(Comparator.comparing(IPath::toPortableString))
 				.toList();
 
 		// Combine and limit
