@@ -39,13 +39,13 @@ public class StartAgentHandler extends AbstractHandler {
 			return null;
 		}
 		final InstructionStorage instructionStorage = AiCoderActivator.getDefault().getInstructionStorage();
-		Optional<IResource> selectedResourceOptional = EclipseUtils.getCurrentSelectedResource();
-		Optional<AbstractTextEditor> activeTextEditorOptional = EclipseUtils.getActiveTextEditor();
+		final Optional<IResource> selectedResourceOptional = EclipseUtils.getCurrentSelectedResource();
+		final Optional<AbstractTextEditor> activeTextEditorOptional = EclipseUtils.getActiveTextEditor();
 		final TextSelection textSelection = selectedResourceOptional.map(resource -> new TextSelection(resource.getFullPath(), 0, 0, ""))
 				.or(() -> activeTextEditorOptional.flatMap(TextSelection::fromTextEditor))
 				.orElseThrow(() -> new ExecutionException("No text selection"));
 		final IProject project = selectedResourceOptional.map(IResource::getProject)
-				.or(() -> activeTextEditorOptional.map(textEditor -> (IProject) textEditor.getEditorInput().getAdapter(IFile.class).getProject()))
+				.or(() -> activeTextEditorOptional.map(textEditor -> textEditor.getEditorInput().getAdapter(IFile.class).getProject()))
 				.orElseThrow(() -> new ExecutionException("No project"));
 		final List<EditInstruction> instructions = InstructionUtils.resolve(textSelection.path().toPath());
 		final EditInstruction lastInstruction = instructionStorage.getLastInstruction();
@@ -58,7 +58,7 @@ public class StartAgentHandler extends AbstractHandler {
 			}
 			AiCoderPreferences.setLlmModelOption(completionMode, selection.llmModelOption());
 			try {
-				final AgentRequest agentRequest = new AgentRequest(List.of(project), selection.llmModelOption(), textSelection, selection.instruction().content(), selection.readonly());
+				final AgentRequest agentRequest = new AgentRequest(List.of(project), selection.llmModelOption(), textSelection, selection.instruction().content(), selection.queryMode());
 				AiCoderActivator.getDefault().getAgentService().execute(agentRequest);
 				PlatformUI.getWorkbench().getActiveWorkbenchWindow().getActivePage().showView(AgentTaskTreeView.ID);
 			} catch (final IOException | PartInitException exception) {

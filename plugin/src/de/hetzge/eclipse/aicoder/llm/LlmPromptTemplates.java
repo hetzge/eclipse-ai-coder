@@ -237,6 +237,28 @@ public final class LlmPromptTemplates {
 				""".trim();
 	}
 
+	public static String demonstrateSystemPrompt() {
+		return """
+				**Your mission:**
+				Create a html app that demonstrates/visualizes the answer/solution to the users question.
+				The app should be interactive and allow the user to explore the answer/solution.
+
+				**Output format:**
+				Only provide HTML (with inline css and javascript) code to the user.
+				Start with "<!DOCTYPE html>".
+				No other text or explanation.
+				No markdown code blocks or other wrapping.
+				The HTML must be a complete HTML document.
+				""";
+	}
+
+	public static String askSystemPrompt() {
+		return """
+				**Output format:**
+				Use markdown to format your answer.
+				""";
+	}
+
 	public static String querySystemPrompt() {
 		return """
 				You are a software developer assistant.

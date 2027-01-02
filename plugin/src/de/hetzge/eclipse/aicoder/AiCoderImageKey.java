@@ -42,7 +42,8 @@ public enum AiCoderImageKey {
 	PREVIOUS_ICON,
 	NEXT_ICON,
 	SEARCH_ICON,
-	SYNC_ICON;
+	SYNC_ICON,
+	DEMONSTRATE_ICON;
 
 	static void initializeImages(ImageRegistry registry) {
 		try {
@@ -82,6 +83,7 @@ public enum AiCoderImageKey {
 			registerImage(registry, AiCoderImageKey.NEXT_ICON, ImageDescriptor.createFromURL(URI.create("platform:/plugin/org.eclipse.ui/icons/full/elcl16/forward_nav.svg").toURL()));
 			registerImage(registry, AiCoderImageKey.SEARCH_ICON, ImageDescriptor.createFromURL(URI.create("platform:/plugin/org.eclipse.search/icons/full/etool16/search.svg").toURL()));
 			registerImage(registry, AiCoderImageKey.SYNC_ICON, ImageDescriptor.createFromURL(URI.create("platform:/plugin/org.eclipse.ui/icons/full/elcl16/synced.svg").toURL()));
+			registerImage(registry, AiCoderImageKey.DEMONSTRATE_ICON, ImageDescriptor.createFromURL(URI.create("platform:/plugin/org.eclipse.jdt.ui/icons/full/obj16/html_tag_obj.svg").toURL()));
 		} catch (final MalformedURLException exception) {
 			throw new RuntimeException(exception);
 		}

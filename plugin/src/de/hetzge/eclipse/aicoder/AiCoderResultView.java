@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import org.eclipse.jface.action.Action;
 import org.eclipse.jface.action.IToolBarManager;
@@ -24,19 +25,22 @@ import org.eclipse.ui.part.ViewPart;
 
 import de.hetzge.eclipse.aicoder.util.EclipseUtils;
 import de.hetzge.eclipse.aicoder.util.MarkdownUtils;
+import de.hetzge.eclipse.aicoder.util.Utils;
 
 /**
- * View that renders provided markdown content in a webview and offers a toolbar action to copy the original markdown into the clipboard.
- * The last {@value #MAX_OPENED_MARKDOWNS} opened markdowns are kept in a history and can be navigated with the previous/next toolbar actions.
+ * View that renders HTML content in a webview and offers a toolbar action to copy it into the clipboard. Markdown input is converted to HTML when set. The last {@value #MAX_OPENED_CONTENTS} opened contents are kept in a history and can be navigated with the previous/next toolbar actions.
  */
 public class AiCoderResultView extends ViewPart {
 
 	public static final String ID = "de.hetzge.eclipse.aicoder.AiCoderResultView";
 
-	private static final int MAX_OPENED_MARKDOWNS = 20;
-	private static final List<String> openedMarkdowns = new ArrayList<>();
-	private static volatile String currentMarkdown = "";
-	private static int currentMarkdownIndex = -1;
+	private static final int MAX_OPENED_CONTENTS = 20;
+	private static final List<String> openedContents = new ArrayList<>();
+	private static volatile String currentHtml = "";
+	private static int currentContentIndex = -1;
+	private static final Pattern HTML_PATTERN = Pattern.compile(
+			"^(?:<!DOCTYPE\\s+html(?:\\s[^>]*)?>|</?[a-zA-Z][a-zA-Z0-9-]*(?:\\s[^>]*)?/?>)",
+			Pattern.CASE_INSENSITIVE);
 
 	private Browser browser;
 	private StyledText fallbackText;
@@ -53,7 +57,7 @@ public class AiCoderResultView extends ViewPart {
 			this.browser = null;
 			this.fallbackText = new StyledText(parent, SWT.MULTI | SWT.READ_ONLY | SWT.V_SCROLL | SWT.H_SCROLL | SWT.WRAP);
 		}
-		render(currentMarkdown);
+		render(currentHtml);
 		contributeToActionBars();
 	}
 
@@ -83,7 +87,7 @@ public class AiCoderResultView extends ViewPart {
 				showPrevious();
 			}
 		};
-		previousAction.setToolTipText("Show previous markdown");
+		previousAction.setToolTipText("Show previous content");
 		previousAction.setImageDescriptor(AiCoderActivator.getImageDescriptor(AiCoderImageKey.PREVIOUS_ICON));
 		previousAction.setEnabled(hasPrevious());
 		toolBarManager.add(previousAction);
@@ -95,7 +99,7 @@ public class AiCoderResultView extends ViewPart {
 				showNext();
 			}
 		};
-		nextAction.setToolTipText("Show next markdown");
+		nextAction.setToolTipText("Show next content");
 		nextAction.setImageDescriptor(AiCoderActivator.getImageDescriptor(AiCoderImageKey.NEXT_ICON));
 		nextAction.setEnabled(hasNext());
 		toolBarManager.add(nextAction);
@@ -107,7 +111,7 @@ public class AiCoderResultView extends ViewPart {
 				copyContentToClipboard();
 			}
 		};
-		copyAction.setToolTipText("Copy markdown content to the clipboard");
+		copyAction.setToolTipText("Copy HTML content to the clipboard");
 		copyAction.setImageDescriptor(AiCoderActivator.getImageDescriptor(AiCoderImageKey.COPY_ICON));
 		toolBarManager.add(copyAction);
 	}
@@ -116,18 +120,18 @@ public class AiCoderResultView extends ViewPart {
 		final Shell shell = getViewSite().getShell();
 		final Clipboard clipboard = new Clipboard(shell.getDisplay());
 		try {
-			clipboard.setContents(new Object[] { currentMarkdown }, new Transfer[] { TextTransfer.getInstance() });
+			clipboard.setContents(new Object[] { currentHtml }, new Transfer[] { TextTransfer.getInstance() });
 		} finally {
 			clipboard.dispose();
 		}
-		MessageDialog.openInformation(shell, "AI Coder Result", "Markdown content copied to the clipboard.");
+		MessageDialog.openInformation(shell, "AI Coder Result", "HTML content copied to the clipboard.");
 	}
 
-	private void render(String markdown) {
-		final String content = markdown != null ? markdown : "";
+	private void render(String html) {
+		final String content = html != null ? html : "";
 		if (this.browser != null && !this.browser.isDisposed()) {
 			try {
-				this.browser.setText(toHtml(content), true);
+				this.browser.setText(content, true);
 			} catch (final RuntimeException | Error exception) {
 				// Ignore browser rendering failures and fall back to the plain text widget if present.
 			}
@@ -138,22 +142,22 @@ public class AiCoderResultView extends ViewPart {
 	}
 
 	/**
-	 * Sets the markdown content shown by the view. If the view is already open the content is updated immediately, otherwise it is stored and rendered once the view is opened.
+	 * Sets the content shown by the view. Markdown is converted to HTML; HTML is used directly. If the view is already open the content is updated immediately, otherwise it is stored and rendered once the view is opened.
 	 */
 	public static void setContent(String content) {
-		final String normalizedContent = content != null ? content : "";
-		addToOpenedMarkdowns(normalizedContent);
-		currentMarkdown = normalizedContent;
+		final String normalizedHtml = toHtml(content != null ? content : "");
+		addToOpenedContents(normalizedHtml);
+		currentHtml = normalizedHtml;
 		EclipseUtils.asyncExec(() -> {
 			findView().ifPresent(view -> {
-				view.render(currentMarkdown);
+				view.render(currentHtml);
 				view.updateNavigationActions();
 			});
 		});
 	}
 
 	/**
-	 * Opens the result view and shows the currently set markdown content.
+	 * Opens the result view and shows the currently set content.
 	 */
 	public static void openView() {
 		EclipseUtils.asyncExec(() -> {
@@ -168,7 +172,7 @@ public class AiCoderResultView extends ViewPart {
 	}
 
 	/**
-	 * Sets the markdown content and opens the result view.
+	 * Sets the content and opens the result view.
 	 */
 	public static void open(String content) throws PartInitException {
 		setContent(content);
@@ -176,21 +180,21 @@ public class AiCoderResultView extends ViewPart {
 	}
 
 	/**
-	 * Sets the markdown content shown by the view without adding it to the navigation history. If the view is already open the content is updated immediately, otherwise it is stored and rendered once the view is opened.
+	 * Sets the content shown by the view without adding it to the navigation history. Markdown is converted to HTML; HTML is used directly. If the view is already open the content is updated immediately, otherwise it is stored and rendered once the view is opened.
 	 */
 	public static void showContent(String content) {
-		final String normalizedContent = content != null ? content : "";
-		currentMarkdown = normalizedContent;
+		final String normalizedHtml = toHtml(content != null ? content : "");
+		currentHtml = normalizedHtml;
 		EclipseUtils.asyncExec(() -> {
 			findView().ifPresent(view -> {
-				view.render(currentMarkdown);
+				view.render(currentHtml);
 				view.updateNavigationActions();
 			});
 		});
 	}
 
 	/**
-	 * Sets the markdown content and opens the result view without adding it to the navigation history.
+	 * Sets the content and opens the result view without adding it to the navigation history.
 	 */
 	public static void show(String content) throws PartInitException {
 		showContent(content);
@@ -205,16 +209,16 @@ public class AiCoderResultView extends ViewPart {
 	}
 
 	private void showPrevious() {
-		showHistoryEntry(currentMarkdownIndex - 1);
+		showHistoryEntry(currentContentIndex - 1);
 	}
 
 	private void showNext() {
-		showHistoryEntry(currentMarkdownIndex + 1);
+		showHistoryEntry(currentContentIndex + 1);
 	}
 
 	private void showHistoryEntry(int index) {
 		if (moveToHistoryIndex(index)) {
-			render(currentMarkdown);
+			render(currentHtml);
 			updateNavigationActions();
 		}
 	}
@@ -229,42 +233,45 @@ public class AiCoderResultView extends ViewPart {
 	}
 
 	private static boolean hasPrevious() {
-		return currentMarkdownIndex > 0;
+		return currentContentIndex > 0;
 	}
 
 	private static boolean hasNext() {
-		return currentMarkdownIndex >= 0 && currentMarkdownIndex < openedMarkdowns.size() - 1;
+		return currentContentIndex >= 0 && currentContentIndex < openedContents.size() - 1;
 	}
 
-	private static synchronized void addToOpenedMarkdowns(String content) {
-		if (currentMarkdownIndex >= 0 && currentMarkdownIndex < openedMarkdowns.size()
-				&& Objects.equals(openedMarkdowns.get(currentMarkdownIndex), content)) {
+	private static synchronized void addToOpenedContents(String content) {
+		if (currentContentIndex >= 0 && currentContentIndex < openedContents.size()
+				&& Objects.equals(openedContents.get(currentContentIndex), content)) {
 			return;
 		}
-		// Drop the forward history when a new markdown is opened from a previous position.
-		if (currentMarkdownIndex >= 0 && currentMarkdownIndex < openedMarkdowns.size()) {
-			openedMarkdowns.subList(currentMarkdownIndex + 1, openedMarkdowns.size()).clear();
+		// Drop the forward history when new content is opened from a previous position.
+		if (currentContentIndex >= 0 && currentContentIndex < openedContents.size()) {
+			openedContents.subList(currentContentIndex + 1, openedContents.size()).clear();
 		}
-		openedMarkdowns.add(content);
-		if (openedMarkdowns.size() > MAX_OPENED_MARKDOWNS) {
-			// Keep only the last MAX_OPENED_MARKDOWNS opened markdowns.
-			final int removedCount = openedMarkdowns.size() - MAX_OPENED_MARKDOWNS;
-			openedMarkdowns.subList(0, removedCount).clear();
+		openedContents.add(content);
+		if (openedContents.size() > MAX_OPENED_CONTENTS) {
+			// Keep only the last MAX_OPENED_CONTENTS opened contents.
+			final int removedCount = openedContents.size() - MAX_OPENED_CONTENTS;
+			openedContents.subList(0, removedCount).clear();
 		}
-		currentMarkdownIndex = openedMarkdowns.size() - 1;
+		currentContentIndex = openedContents.size() - 1;
 	}
 
 	private static synchronized boolean moveToHistoryIndex(int index) {
-		if (index < 0 || index >= openedMarkdowns.size()) {
+		if (index < 0 || index >= openedContents.size()) {
 			return false;
 		}
-		currentMarkdownIndex = index;
-		currentMarkdown = openedMarkdowns.get(index);
+		currentContentIndex = index;
+		currentHtml = openedContents.get(index);
 		return true;
 	}
 
-	private static String toHtml(String markdown) {
-		final String body = MarkdownUtils.markdownToHtml(markdown);
+	static String toHtml(String content) {
+		if (isHtml(content)) {
+			return Utils.stripCodeMarkdownTags(content);
+		}
+		final String body = MarkdownUtils.markdownToHtml(content);
 		return """
 				<!DOCTYPE html>
 				<html>
@@ -343,5 +350,9 @@ public class AiCoderResultView extends ViewPart {
 				</body>
 				</html>
 				""".replace("%s", body);
+	}
+
+	private static boolean isHtml(String content) {
+		return HTML_PATTERN.matcher(content.stripLeading()).lookingAt();
 	}
 }

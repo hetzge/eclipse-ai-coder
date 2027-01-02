@@ -6,10 +6,11 @@ import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IWorkspace;
 
 import de.hetzge.eclipse.aicoder.base.TextSelection;
+import de.hetzge.eclipse.aicoder.inline.QueryMode;
 import de.hetzge.eclipse.aicoder.llm.LlmOption;
 import mjson.Json;
 
-public record AgentRequest(List<IProject> projects, LlmOption llmOption, TextSelection selection, String instructions, boolean readonly) {
+public record AgentRequest(List<IProject> projects, LlmOption llmOption, TextSelection selection, String instructions, QueryMode queryMode) {
 
 	public Json toJson() {
 		return Json.object()
@@ -17,7 +18,7 @@ public record AgentRequest(List<IProject> projects, LlmOption llmOption, TextSel
 				.set("llmOption", this.llmOption.toJson())
 				.set("selection", this.selection.toJson())
 				.set("instructions", this.instructions)
-				.set("readonly", this.readonly);
+				.set("queryMode", this.queryMode.name());
 	}
 
 	public static AgentRequest fromJson(IWorkspace workspace, Json json) {
@@ -30,6 +31,6 @@ public record AgentRequest(List<IProject> projects, LlmOption llmOption, TextSel
 				LlmOption.fromJson(json.at("llmOption")),
 				TextSelection.fromJson(json.at("selection")),
 				json.at("instructions").asString(),
-				json.at("readonly", false).asBoolean());
+				QueryMode.valueOf(json.at("queryMode", QueryMode.EDIT.name()).asString()));
 	}
 }

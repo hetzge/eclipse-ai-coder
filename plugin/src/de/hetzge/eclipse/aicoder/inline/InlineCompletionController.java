@@ -13,6 +13,7 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
+import java.util.stream.Collectors;
 
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IPath;
@@ -187,14 +188,15 @@ public final class InlineCompletionController {
 		}
 		this.debouncer.debounce(() -> {
 			if (!EclipseUtils.hasSelection(this.textViewer)) {
-				trigger(null, false);
+				trigger(null, QueryMode.EDIT);
 			}
 		});
 	}
 
-	public void trigger(String instruction, boolean readOnly) {
+	public void trigger(String instruction, QueryMode queryMode) {
 		AiCoderActivator.log().info("Trigger");
 		final long startTime = System.currentTimeMillis();
+		final boolean readOnly = queryMode.isReadOnly();
 		abort("Trigger");
 		final StyledText widget = InlineCompletionController.this.textViewer.getTextWidget();
 		final int lineHeight = widget.getLineHeight();
@@ -257,7 +259,14 @@ public final class InlineCompletionController {
 					final String selectionText = EclipseUtils.getSelectionText(this.textViewer);
 					final String fileType = EclipseUtils.getFileExtension(this.textEditor.getEditorInput());
 					if (mode == CompletionMode.QUERY) {
-						final String systemPrompt = AiCoderPreferences.getQuerySystemPrompt();
+						final List<String> systemPrompts = new ArrayList<>();
+						systemPrompts.add(AiCoderPreferences.getQuerySystemPrompt());
+						if (queryMode == QueryMode.DEMONSTRATE) {
+							systemPrompts.add(AiCoderPreferences.getDemonstrateSystemPrompt());
+						} else if (queryMode == QueryMode.ASK) {
+							systemPrompts.add(AiCoderPreferences.getAskSystemPrompt());
+						}
+						final String systemPrompt = systemPrompts.stream().collect(Collectors.joining("\n\n"));
 						prompt = LlmPromptTemplates.queryPrompt(filePath, selectionText, prefix, suffix, originalInstructions);
 						InlineCompletionController.this.llmResponseFuture = LlmUtils.executeQuery(systemPrompt, prompt);
 					} else if (mode == CompletionMode.EDIT) {

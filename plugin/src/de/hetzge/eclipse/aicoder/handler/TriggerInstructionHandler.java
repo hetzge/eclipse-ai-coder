@@ -42,8 +42,8 @@ public class TriggerInstructionHandler extends AbstractHandler {
 			} catch (final IOException exception) {
 				AiCoderActivator.log().error("Failed to store instruction.", exception);
 			}
-			AiCoderPreferences.setLlmModelOption(selection.readonly() ? readOnlyCompletionMode : editCompletionMode, selection.llmModelOption());
-			InlineCompletionController.setup(textEditor).trigger(selection.instruction().content(), selection.readonly());
+			AiCoderPreferences.setLlmModelOption(selection.queryMode().isReadOnly() ? readOnlyCompletionMode : editCompletionMode, selection.llmModelOption());
+			InlineCompletionController.setup(textEditor).trigger(selection.instruction().content(), selection.queryMode());
 		}, () -> textEditor.setFocus());
 		this.instructionPopupDialog.open();
 		return null;

@@ -27,5 +27,7 @@ public class PromptsPreferencePage extends FieldEditorPreferencePage implements 
 		addField(new StringFieldEditor(AiCoderPreferences.PSEUDO_FIM_SYSTEM_PROMPT_KEY, "Pseduo FIM system prompt", 70, 7, StringFieldEditor.VALIDATE_ON_KEY_STROKE, getFieldEditorParent()));
 		addField(new StringFieldEditor(AiCoderPreferences.QUERY_SYSTEM_PROMPT_KEY, "Query system prompt", 70, 7, StringFieldEditor.VALIDATE_ON_KEY_STROKE, getFieldEditorParent()));
 		addField(new StringFieldEditor(AiCoderPreferences.AGENT_SYSTEM_PROMPT_KEY, "Agent system prompt ({{ projects }} is replaced with the project names)", 70, 7, StringFieldEditor.VALIDATE_ON_KEY_STROKE, getFieldEditorParent()));
+		addField(new StringFieldEditor(AiCoderPreferences.DEMONSTRATE_SYSTEM_PROMPT_KEY, "Demonstrate system prompt", 70, 7, StringFieldEditor.VALIDATE_ON_KEY_STROKE, getFieldEditorParent()));
+		addField(new StringFieldEditor(AiCoderPreferences.ASK_SYSTEM_PROMPT_KEY, "Ask system prompt", 70, 7, StringFieldEditor.VALIDATE_ON_KEY_STROKE, getFieldEditorParent()));
 	}
 }

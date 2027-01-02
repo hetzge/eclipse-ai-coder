@@ -12,6 +12,7 @@ import org.eclipse.ui.texteditor.ITextEditor;
 import de.hetzge.eclipse.aicoder.content.EditInstruction;
 import de.hetzge.eclipse.aicoder.content.InstructionUtils;
 import de.hetzge.eclipse.aicoder.inline.InlineCompletionController;
+import de.hetzge.eclipse.aicoder.inline.QueryMode;
 import de.hetzge.eclipse.aicoder.util.EclipseUtils;
 
 public class AiCoderInstructionsQuickAccessComputer implements IQuickAccessComputer {
@@ -64,7 +65,7 @@ public class AiCoderInstructionsQuickAccessComputer implements IQuickAccessCompu
 		public void execute() {
 			AiCoderActivator.log().info("Execute instruction quick access");
 			final ITextEditor textEditor = EclipseUtils.getActiveTextEditor().orElseThrow();
-			InlineCompletionController.setup(textEditor).trigger(this.instruction.content(), false);
+			InlineCompletionController.setup(textEditor).trigger(this.instruction.content(), QueryMode.EDIT);
 		}
 	}
 }

@@ -40,7 +40,7 @@ public class InstructionSelector extends Composite {
 	private final List<EditInstruction> instructions;
 	private final Composite tableComposite;
 	private final Debouncer debouncer;
-	private boolean queryMode;
+	private QueryMode queryMode;
 	private Button applyButton;
 	private LlmSelector llmSelector;
 
@@ -48,7 +48,7 @@ public class InstructionSelector extends Composite {
 		super(parent, SWT.NONE);
 		this.editCompletionMode = editCompletionMode;
 		this.readOnlyCompletionMode = readOnlyCompletionMode;
-		this.queryMode = false;
+		this.queryMode = QueryMode.EDIT;
 		this.onSelect = onSelect;
 		this.instructions = instructions;
 		this.debouncer = new Debouncer(getDisplay(), () -> Duration.ofMillis(250L));
@@ -194,11 +194,11 @@ public class InstructionSelector extends Composite {
 	}
 
 	public void toggleQueryMode() {
-		this.queryMode = !this.queryMode;
-		this.applyButton.setImage(this.queryMode ? AiCoderActivator.getImage(AiCoderImageKey.SEARCH_ICON) : AiCoderActivator.getImage(AiCoderImageKey.RUN_ICON));
-		this.llmSelector.setModelOption(LlmOption.createModelOptionFromPreferences(this.queryMode ? this.readOnlyCompletionMode : this.editCompletionMode));
+		this.queryMode = QueryMode.values()[(this.queryMode.ordinal() + 1) % QueryMode.values().length];
+		this.applyButton.setImage(this.queryMode.getImage());
+		this.llmSelector.setModelOption(LlmOption.createModelOptionFromPreferences(this.queryMode.isReadOnly() ? this.readOnlyCompletionMode : this.editCompletionMode));
 	}
 
-	public record InstructionSelection(EditInstruction instruction, LlmOption llmModelOption, boolean readonly) {
+	public record InstructionSelection(EditInstruction instruction, LlmOption llmModelOption, QueryMode queryMode) {
 	}
 }
